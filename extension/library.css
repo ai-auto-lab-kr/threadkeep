@@ -1,8 +1,9 @@
 /*
  * 파일: library.css
- * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.7\library.css
- *          (배포본: ...\크롬확장_스레드\v2.7\library.css)
- * 버전: v2.7 · 작성: 2026-12-02 18:05, 수정 22:00 (KST, v2.1 타래 · v2.2 스레드 같은 카드·큰 사진·주제) · Claude로 제작
+ * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.8\library.css
+ *          (대표님 설치본: ...\크롬확장_스레드\v2.7\library.css 에 덮어씀 · 확장 ID 유지)
+ * 버전: v2.8 · 작성: 2026-12-02 18:05, 수정 22:00 (KST, v2.1 타래 · v2.2 스레드 같은 카드·큰 사진·주제) · Claude로 제작
+ * v2.8 (2026-12-04 15:40): 새 버전 띠(#upd), 링크 버튼(.btnlink), 왼쪽 아래 의견 링크, 레퍼런스 안내 줄, 업데이트 바뀐 점 상자
  * v2.7 (2026-12-03 16:20): 상세 화면 레퍼런스 내보내기 상자
  * v2.6.1 (2026-12-03 14:55): 모으는 중엔 왼쪽 위 큰 K 마크의 바깥 원이 돎(꼬리는 접혀 원만 돎)
  * v2.6 (2026-12-03 13:20): 카드 고르기 동그라미·선택 테두리·추천 태그 칩
@@ -227,3 +228,13 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .refbox { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fafafa; }
 .refbox .rt { font-weight: 700; margin-bottom: 4px; }
 .refbox .row { display: flex; gap: 8px; margin-top: 8px; }
+
+/* v2.8 새 버전 띠 · 링크 버튼 · 의견 링크 */
+#upd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff7e0; border: 1px solid #f3d27a; font-size: 13px; }
+#upd[hidden] { display: none; }
+.btnlink { display: inline-block; padding: 7px 12px; border-radius: 10px; background: var(--accent); color: #fff !important; text-decoration: none; font-size: 13px; font-weight: 600; }
+.btnlink:hover { filter: brightness(.95); }
+.side-link { display: block; margin-top: 8px; font-size: 12px; color: var(--sub); text-decoration: none; }
+.side-link:hover { color: var(--accent); }
+.refbox .ref-note { margin-top: 4px; font-size: 12px; }
+.upd-notes { white-space: pre-wrap; background: #f6f6f7; border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 13px; }

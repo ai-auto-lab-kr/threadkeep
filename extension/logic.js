@@ -1,8 +1,9 @@
 /*
  * 파일: logic.js
- * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.7\logic.js
- *          (배포본: ...\크롬확장_스레드\v2.7\logic.js)
- * 버전: v2.7 (v2.0 새 파일 + 실타래 + 스레드 같은 카드·사진·주제 + 영상 보관·반응 줄·글꼴 + ThreadKeep 마크·로딩 + 온보딩 가이드 + 여러 글 한꺼번에)
+ * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.8\logic.js
+ *          (대표님 설치본: ...\크롬확장_스레드\v2.7\logic.js 에 덮어씀 · 확장 ID 유지)
+ * 버전: v2.8 (v2.0 새 파일 + 실타래 + 스레드 같은 카드·사진·주제 + 영상 보관·반응 줄·글꼴 + ThreadKeep 마크·로딩 + 온보딩 가이드 + 여러 글 한꺼번에)
+ * v2.8 (2026-12-04 15:40): 레퍼런스에 출처 줄(원문 그대로 게시 금지) · 버전 비교(cmpVer) · 깃허브 릴리스 주소 검사(safeReleaseUrl)
  * v2.7 (2026-12-03 16:20): 레퍼런스 md 만들기(refMarkdown) — 글 1편을 타래 순서대로 묶고 반응 숫자·사진 수를 붙인 뒤 '이 형식으로 [ ] 글 작성해줘' 한 줄을 끝에
  * v2.6 (2026-12-03 13:20): 바뀐 것 없음 (버전 표기만 맞춤)
  * v2.5 (2026-12-03 12:40): 바뀐 것 없음 (버전 표기만 맞춤)
@@ -232,6 +233,7 @@ export function refMarkdown(it) {
   L.push(`# 스레드 레퍼런스 · @${it.author || '작성자 미확인'}${it.date ? ` (${fmtDate(it.date)})` : ''}`);
   if (nums.length) L.push(`반응: ${nums.join(' · ')}`);
   if (it.href) L.push(`원문: ${it.href}`);
+  L.push(`출처: @${it.author || '작성자 미확인'} · 원문을 그대로 옮겨 게시하지 말고, 인용할 때는 출처를 밝혀 주세요`);
   if (it.threadLen > 1) L.push(`타래: ${parts.length}개${parts.length < it.threadLen ? ` (전체 ${it.threadLen}개 중 가져온 것만)` : ''}`);
   L.push('');
   const many = parts.length > 1;
@@ -251,4 +253,21 @@ export function refFileName(it) {
   const a = String(it.author || 'threads').replace(/[^0-9A-Za-z._가-힣-]/g, '').slice(0, 30) || 'threads';
   const d = it.date ? fmtDate(it.date).replace(/\./g, '') : '';
   return `레퍼런스_${a}${d ? '_' + d : ''}_${String(it.code || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 20)}.md`;
+}
+
+// v2.8: 버전 비교 ("2.8.0" vs "v2.10.1") → 1 / 0 / -1, 형식이 틀리면 null
+export function parseVer(v) {
+  const m = /^v?(\d{1,3})\.(\d{1,3})(?:\.(\d{1,3}))?$/.exec(String(v || '').trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
+}
+export function cmpVer(a, b) {
+  const x = parseVer(a), y = parseVer(b);
+  if (!x || !y) return null;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1;
+  return 0;
+}
+export const RELEASE_PAGE = 'https://github.com/ai-auto-lab-kr/threadkeep/releases/latest';
+export function safeReleaseUrl(u) {
+  try { const x = new URL(String(u || '')); if (x.protocol === 'https:' && x.hostname === 'github.com' && x.pathname.startsWith('/ai-auto-lab-kr/threadkeep/')) return x.href; } catch (e) { /* 무시 */ }
+  return RELEASE_PAGE;
 }

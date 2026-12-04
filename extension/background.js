@@ -1,8 +1,9 @@
 /*
  * 파일: background.js
- * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.6_개발\background.js
- *          (배포본: ...\크롬확장_스레드\v2.6\background.js)
- * 버전: v2.6 (v2.0 새로 작성 + 실타래 + 스레드 같은 카드·사진·주제 + 영상 보관·반응 줄·글꼴 + ThreadKeep 마크·로딩 + 온보딩 가이드 + 여러 글 한꺼번에)
+ * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.8\background.js
+ *          (대표님 설치본: ...\크롬확장_스레드\v2.7\background.js 에 덮어씀 · 확장 ID 유지)
+ * 버전: v2.8 (v2.0 새로 작성 + 실타래 + 스레드 같은 카드·사진·주제 + 영상 보관·반응 줄·글꼴 + ThreadKeep 마크·로딩 + 온보딩 가이드 + 여러 글 한꺼번에)
+ * v2.8 (2026-12-04 15:40): 설정 값 읽기·쓰기(pref.get/pref.set, 정해진 키만) · 보관 영상 지우기(videos.clear) · 영상 전체 한도(기본 2GB, 넘으면 새 영상 안 받음) · 스레드 응답 오류로 멈추면 6시간 쉬기 표시(coolUntil)
  * v2.6 (2026-12-03 13:20): 바뀐 것 없음 (버전 표기만 맞춤)
  * v2.5 (2026-12-03 12:40): 바뀐 것 없음 (버전 표기만 맞춤)
  * v2.4 (2026-12-03 12:10): 바뀐 것 없음 (버전 표기만 맞춤)
@@ -97,6 +98,8 @@ async function fetchVideo(url) {
   return b.type ? b : new Blob([b], { type: 'video/mp4' });
 }
 async function videoKeep() { const v = await D.getMeta(await db(), 'videoKeep'); return v !== false; }
+// v2.8: 영상 전체 한도 (MB, 0 = 제한 없음, 기본 2048)
+async function vidCapBytes() { const v = await D.getMeta(await db(), 'vidCapMB'); const mb = typeof v === 'number' ? v : 2048; return mb > 0 ? mb * 1048576 : Infinity; }
 async function pumpVideos(acct) {
   if (vidBusy || !isAcct(acct) || !(await videoKeep())) return;
   vidBusy = true;
@@ -106,6 +109,7 @@ async function pumpVideos(acct) {
       if (!(await videoKeep())) break;
       const { items } = await D.needVideos(d, { acct, limit: 3 });
       if (!items.length) break;
+      if ((await D.videoBytesAll(d)) >= (await vidCapBytes())) { await D.setMeta(d, 'vidCapHit', now()); break; }   // v2.8: 전체 한도
       for (const it of items) {
         const got = [];
         for (const v of it.list) {
@@ -135,6 +139,7 @@ async function closeJobWindow(jobId) {
 async function finishJob(jobId, reason, msg) {
   const d = await db();
   const job = await J.endJob(d, { jobId, reason, msg, t: now() });
+  if (/스레드 응답 오류|http (4\d\d|5\d\d)/.test(String(msg || ''))) await D.setMeta(d, 'coolUntil', now() + 6 * 3600 * 1000);   // v2.8: 오류로 멈추면 6시간 쉬기 권함
   setTimeout(() => closeJobWindow(jobId), 900);
   if (job) { broadcast({ type: 'job', job: slimJob(job) }); if (job.acct) { broadcast({ type: 'changed', acct: job.acct, all: true }); setTimeout(() => pumpMedia(job.acct), 1500); } }
   return job;
@@ -173,6 +178,7 @@ chrome.windows.onRemoved.addListener(async (winId) => {
 });
 
 // ---------- 명령 ----------
+const PREF_KEYS = ['consent', 'vidCapMB', 'updOn', 'updCheckAt', 'updLatest', 'updSeen', 'coolUntil'];   // v2.8: 자료실이 읽고 쓸 수 있는 설정
 const LIB_CMDS = {
   async state() {
     const d = await db();
@@ -260,6 +266,10 @@ const LIB_CMDS = {
   async 'thumbs.run'({ acct }) { if (!isAcct(acct)) return { ok: false, error: '계정' }; pumpThumbs(acct); return { ok: true }; },
   async 'videos.status'({ acct }) { if (!isAcct(acct)) return { ok: false }; const r = await D.needVideos(await db(), { acct, limit: 0 }); return { ok: true, need: r.need, have: r.have, withVid: r.withVid, bytes: r.bytes, busy: vidBusy, keep: await videoKeep() }; },
   async 'videos.run'({ acct }) { if (!isAcct(acct)) return { ok: false, error: '계정' }; if (!(await videoKeep())) return { ok: false, error: '영상 보관이 꺼져 있어요' }; pumpVideos(acct); return { ok: true }; },
+  async 'videos.clear'() { const r = await D.clearVideos(await db(), { t: now() }); await D.setMeta(await db(), 'vidCapHit', 0); broadcast({ type: 'videos', all: true }); return r; },
+  async 'videos.total'() { return { ok: true, bytes: await D.videoBytesAll(await db()), capMB: (await D.getMeta(await db(), 'vidCapMB')) ?? 2048, capHit: (await D.getMeta(await db(), 'vidCapHit')) || 0 }; },
+  async 'pref.get'() { const d = await db(); const o = { ok: true }; for (const k of PREF_KEYS) o[k] = await D.getMeta(d, k); return o; },
+  async 'pref.set'({ k, v }) { if (!PREF_KEYS.includes(k)) return { ok: false, error: '키' }; if (k === 'vidCapMB' && !(typeof v === 'number' && v >= 0 && v <= 100000)) return { ok: false, error: '값' }; await D.setMeta(await db(), k, v); return { ok: true }; },
   async 'videos.keep'({ on }) { await D.setMeta(await db(), 'videoKeep', !!on); return { ok: true, keep: !!on }; },
   async export() { return { ok: true, data: await D.exportAll(await db()) }; },
   async 'import.check'({ data }) { return D.checkBackup(data); },

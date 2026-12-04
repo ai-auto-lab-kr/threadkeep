@@ -1,8 +1,9 @@
 /*
  * 파일: library.js
- * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.7\library.js
- *          (배포본: ...\크롬확장_스레드\v2.7\library.js)
- * 버전: v2.7 (v2.0 새 파일 + 실타래 + 스레드 같은 카드·사진·주제 + 영상 보관·반응 줄·글꼴 + ThreadKeep 마크·로딩 + 온보딩 가이드 + 여러 글 한꺼번에)
+ * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.8\library.js
+ *          (대표님 설치본: ...\크롬확장_스레드\v2.7\library.js 에 덮어씀 · 확장 ID 유지)
+ * 버전: v2.8 (v2.0 새 파일 + 실타래 + 스레드 같은 카드·사진·주제 + 영상 보관·반응 줄·글꼴 + ThreadKeep 마크·로딩 + 온보딩 가이드 + 여러 글 한꺼번에)
+ * v2.8 (2026-12-04 15:40): 배포 전 안내·안전 (검토 보고서 P0) — 첫 수집 전 데이터·위험 안내 동의 1회, 전체 확인 24시간 안 재실행·오류 뒤 6시간 안 재실행 확인, 설정에 내 자료와 개인정보·저장 공간(사용량·영상 한도·보관 영상 지우기)·업데이트(깃허브 최신 릴리스 하루 1번, 처음 한 번 팝업 후 맨 위 띠)·💬 의견 보내기(구글 폼, 도구·버전 자동)·🧾 오류 정보 복사(글 내용 제외), 레퍼런스 상자에 외부 AI 이동·출처 안내, 부제 '스레드 레퍼런스 자료실'·빈 화면 3단계
  * v2.7 (2026-12-03 16:20): 상세 화면에 📋 레퍼런스 내보내기 — [복사] [md 파일 받기]. 글 1편을 타래 순서대로 묶고 반응 숫자·사진 수 + '이 형식으로 [ ] 글 작성해줘' 한 줄. 타래를 덜 가져온 글은 그 글 타래부터 가져온 뒤 자동으로 이어서 함
  * v2.6.1 (2026-12-03 14:55): 로딩 회전 고침 — 진행 알림이 올 때마다 상태 줄 마크를 새로 그려 회전이 매번 처음으로 돌아가 멈춘 것처럼 보이던 문제(회전 위치를 시계에 맞춰 이어 돌게), 모으는 중엔 왼쪽 위 큰 K 마크가 돎(옆 작은 마크 없앰)
  * v2.6 (2026-12-03 13:20): 여러 글 한꺼번에 태그 쉽게 — 걸러 낸 결과에 "이 N편 모두 선택" 버튼, 카드 왼쪽 위 고르기 동그라미(마우스 올리면 보임, 하나 고르면 선택 줄 자동), Shift+클릭 사이 글 모두, 선택 줄 추천 태그(검색어·주제·자주 쓴 태그). 가이드 7단계(여러 글에 한 번에 태그 추가), 가이드를 이미 본 사람에게 새 기능 1회 안내
@@ -24,11 +25,22 @@
  *   [타래 가져오기 (N)] 버튼(타래가 있는데 아직 안 가져온 글만), 상세의 [이 글 타래 가져오기], 진행 표시
  */
 import { openDB, getThumbs, getVideo } from './db.js';
-import { LEGACY, METRICS, filterItems, sortItems, words, norm, parseTags, fmtNum, fmtDate, fmtDateTime, safeImg, safeThreadsUrl, postUrl, threadMissing, refMarkdown, refFileName } from './logic.js';
+import { LEGACY, METRICS, filterItems, sortItems, words, norm, parseTags, fmtNum, fmtDate, fmtDateTime, safeImg, safeThreadsUrl, postUrl, threadMissing, refMarkdown, refFileName, cmpVer, safeReleaseUrl, RELEASE_PAGE } from './logic.js';
 
 const $ = (s) => document.querySelector(s);
 const PAGE = 40;
 const PREF = 'tsj2_prefs';
+// v2.8: 버전·피드백·업데이트
+const VERSION = chrome.runtime.getManifest().version;
+const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScrZn27ZoZouqRfYmIoy08wAR7EIhUeLSvYM7k-CaphQXf3rA/viewform?usp=pp_url&entry.684994768=ThreadKeep&entry.2071196512=' + encodeURIComponent(VERSION);
+const RELEASE_API = 'https://api.github.com/repos/ai-auto-lab-kr/threadkeep/releases?per_page=5';   // 릴리스가 없어도 빈 목록(200)이라 오류가 안 남
+const CONSENT_V = 1;
+const CONSENT_TEXT = [
+  '📦 ThreadKeep은 내가 스레드에서 저장·좋아요한 글(본문·작성자·반응 숫자·사진과 영상 주소)을 읽어 이 PC의 크롬 안에만 저장해요. 모은 글을 다른 서버로 보내지 않아요. 사진·영상 파일은 스레드(Meta) 이미지 서버에서 받아와요.',
+  '🪟 모으는 동안 작은 스레드 창이 열리고 자동으로 아래로 내려가요. 자동으로 목록을 넘기는 방식이라 스레드 이용약관상 계정이 제한될 위험이 0은 아니에요. 전체 확인은 가끔만, 평소엔 [새 글]만 쓰고, 스레드에서 경고가 보이면 그날은 쉬세요.',
+  '🗑 크롬에서 ThreadKeep을 삭제하면 모은 자료도 함께 지워져요. 업데이트는 새 파일을 같은 폴더에 덮어쓰고 ↻ 만 누르세요. 가끔 ⚙ 설정 → 💾 백업을 받아 두세요.',
+  'ℹ️ ThreadKeep은 Meta·Threads와 관계없는 개인 도구예요.'
+];
 const SORTS = [
   ['order', '저장·좋아요 한 순서'], ['date', '작성일'], ['added', '자료실에 들어온 날'],
   ['like', '좋아요'], ['reply', '댓글'], ['repost', '리포스트'], ['share', '공유']
@@ -405,7 +417,7 @@ function render(keepScroll) {
   S.shown = 0;
   $('#count').textContent = `${S.view.length}편${S.f.q ? ` · "${S.f.q}" 검색` : ''}`;
   if (!S.view.length) {
-    const why = !S.items.size ? (S.acct ? '아직 가져온 글이 없어요. 위 [가져오기]를 눌러 주세요.' : '자료가 없어요. 위 [가져오기]를 누르거나 ⚙ 설정에서 기존 자료를 가져오세요.') : '조건에 맞는 글이 없어요.';
+    const why = !S.items.size ? (S.acct ? '아직 가져온 글이 없어요. ① 위 [저장됨 · 전체 확인]으로 모으기 → ② 반응 많은 글 골라 태그 → ③ 글을 열어 📋 레퍼런스로 내 글 기획' : '자료가 없어요. ① 위 [저장됨 · 전체 확인]으로 모으기 → ② 반응 많은 글 골라 태그 → ③ 글을 열어 📋 레퍼런스로 내 글 기획 (⚙ 설정에서 기존 자료도 가져올 수 있어요)') : '조건에 맞는 글이 없어요.';
     list.appendChild(el('div', { class: 'empty' }, [why, S.items.size ? el('div', {}, [el('button', { class: 'ghost', text: '조건 초기화', onclick: resetFilters })]) : null]));
   } else more(keep, ws);
   $('#bulk').hidden = !S.selMode;
@@ -610,7 +622,10 @@ $('#showMissing').addEventListener('change', (e) => { S.f.showMissing = e.target
 $('#acct').addEventListener('change', (e) => { S.acct = e.target.value || null; S.sel.clear(); closeDetail(); loadAll(); refreshBanner(); });
 function resetFilters() { S.f.q = ''; $('#q').value = ''; S.f.tags = []; S.f.topic = ''; S.f.box = 'all'; S.f.showMissing = false; render(); }
 document.querySelectorAll('[data-job]').forEach((b) => b.addEventListener('click', async () => {
-  const [kind, mode] = b.dataset.job.split(':');
+  const [kind, mode0] = b.dataset.job.split(':');
+  const g = await guardJob(kind, mode0);   // v2.8: 동의·쉬기·24시간 확인
+  if (!g.go) { Tour.resume(); return; }
+  const mode = g.mode;
   const r = await cmd({ cmd: 'job.start', kind, mode });
   if (!r.ok) toast(r.error || '시작하지 못했어요', true);
   else toast('스레드 작은 창에서 가져오는 중이에요. 창을 닫지 말아 주세요.');
@@ -624,6 +639,7 @@ function refBox(it) {
   return el('div', { class: 'refbox' }, [
     el('div', { class: 'rt', text: '📋 레퍼런스 내보내기' }),
     el('div', { class: 'hint', text: waiting ? '타래를 가져오는 중이에요. 다 가져오면 자동으로 이어서 해요.' : missing ? `타래 ${it.threadLen}개 중 일부만 있어요. 누르면 타래부터 가져온 뒤 이어서 해요.` : 'AI 채팅창에 붙여 넣고, 맨 아래 빈칸에 쓰고 싶은 글(상품·링크·주제)을 한 줄 적으세요.' }),
+    el('div', { class: 'hint ref-note', text: '붙여 넣은 글은 그 AI 서비스(클로드·제미나이·챗GPT 등)로 옮겨져요. 원문을 그대로 게시하지 말고 구조와 아이디어만 참고하세요.' }),
     el('div', { class: 'row' }, [
       el('button', { class: 'ref-copy', text: '복사', disabled: waiting ? 'disabled' : null, onclick: () => refRun(it, 'copy') }),
       el('button', { class: 'ghost ref-file', text: 'md 파일 받기', disabled: waiting ? 'disabled' : null, onclick: () => refRun(it, 'file') })
@@ -663,6 +679,7 @@ function checkRefPending(jobEnded) {
 }
 
 async function startThreads(codes) {
+  if (!(await ensureConsent()) || !(await coolCheck())) { S.refPending = null; if (S.detail) renderDetail(S.items.get(S.detail)); return; }   // v2.8
   const r = await cmd({ cmd: 'thread.start', acct: S.acct, codes: codes || null });
   if (!r.ok) toast(r.error || '시작하지 못했어요', true);
   else toast(`타래 ${r.job.total}편을 작은 스레드 창에서 하나씩 가져와요. 창을 닫지 말아 주세요.`);
@@ -701,7 +718,50 @@ async function migrate() {
 }
 
 // ---------- 설정·백업·복원 ----------
-function closeModal() { $('#modal').hidden = true; }
+let modalWait = null;
+function closeModal() { $('#modal').hidden = true; if (modalWait) { const f = modalWait; modalWait = null; f(null); } }
+// v2.8: 버튼을 고르면 그 값으로, 닫으면 null
+function choose(title, paras, buttons) {
+  return new Promise((res) => {
+    if (modalWait) { const f = modalWait; modalWait = null; f(null); }
+    const body = $('#modalBody');
+    body.textContent = '';
+    body.appendChild(el('h2', { text: title }));
+    for (const t of paras) body.appendChild(el('p', { text: t }));
+    body.appendChild(el('div', { class: 'row' }, buttons.map((b) => el('button', { class: b.ghost ? 'ghost' : '', 'data-choice': String(b.value), text: b.text, onclick: () => { modalWait = null; $('#modal').hidden = true; res(b.value); } }))));
+    modalWait = res;
+    $('#modal').hidden = false;
+  });
+}
+async function ensureConsent() {
+  const p = await cmd({ cmd: 'pref.get' });
+  if (p.ok && p.consent && p.consent.v >= CONSENT_V) return true;
+  const ok = await choose('시작하기 전에 꼭 읽어 주세요', CONSENT_TEXT, [{ text: '동의하고 시작', value: true }, { text: '취소', ghost: true, value: false }]);
+  if (ok) await cmd({ cmd: 'pref.set', k: 'consent', v: { v: CONSENT_V, at: Date.now() } });
+  return !!ok;
+}
+async function coolCheck() {
+  const p = await cmd({ cmd: 'pref.get' });
+  if (!(p.ok && p.coolUntil && p.coolUntil > Date.now())) return true;
+  const go = await choose('잠시 쉬어 가는 게 좋아요', [`최근 수집이 스레드 응답 오류로 멈췄어요. 계정 제한을 피하려면 ${fmtDateTime(p.coolUntil)} 이후에 다시 하는 게 안전해요.`, '지금 꼭 필요하면 진행해도 되지만, 또 오류가 나면 오늘은 쉬어 주세요.'], [{ text: '나중에 할게요', value: false }, { text: '그래도 진행', ghost: true, value: true }]);
+  if (go) await cmd({ cmd: 'pref.set', k: 'coolUntil', v: 0 });
+  return !!go;
+}
+// 수집 시작 전 확인 → { go, mode }
+async function guardJob(kind, mode) {
+  if (!(await ensureConsent())) return { go: false };
+  if (!(await coolCheck())) return { go: false };
+  if (mode === 'full') {
+    const last = S.jobs.find((j) => j.kind === kind && j.mode === 'full' && j.status === 'complete');
+    if (last && last.endedAt && Date.now() - last.endedAt < 24 * 3600 * 1000) {
+      const c = await choose('오늘 이미 전체 확인을 했어요', [`${kindLabel(kind)} 전체 확인을 ${fmtDateTime(last.endedAt)}에 끝냈어요. 하루에 여러 번 처음부터 끝까지 넘기면 스레드가 제한할 수 있어요.`, '새로 저장한 글만 가져오려면 [새 글만]으로 충분해요.'], [{ text: '새 글만 가져오기', value: 'new' }, { text: '그래도 전체 확인', ghost: true, value: 'full' }, { text: '취소', ghost: true, value: null }]);
+      if (!c) return { go: false };
+      mode = c;
+    }
+  }
+  return { go: true, mode };
+}
+const kindLabel = (k) => (k === 'saved' ? '저장됨' : k === 'liked' ? '좋아요' : '타래');
 $('#modalX').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
 function showSummary(title, lines) {
@@ -768,6 +828,43 @@ function openSettings() {
   body.appendChild(el('div', { class: 'row' }, [el('label', { class: 'hint' }, [keepBox, ' 가져오기가 끝나면 영상도 받아 두기 (가장 작은 화질)']), vidBtn]));
   if (S.acct && S.acct !== LEGACY) cmd({ cmd: 'videos.status', acct: S.acct }).then((r) => { if (r && r.ok) { keepBox.checked = r.keep; vidP.textContent = `영상 글 ${r.withVid}편 중 ${r.have}편 보관 (${(r.bytes / 1048576).toFixed(1)}MB)${r.need ? ` · 아직 ${r.need}편` : ''}${r.busy ? ' · 받는 중' : ''}. 원래 영상 주소가 만료되면 보관한 파일로 재생해요. 영상 하나가 80MB를 넘으면 건너뛰어요.`; } });
   else vidP.textContent = '계정을 고르면 상태가 보여요.';
+  // v2.8: 저장 공간 · 내 자료 · 업데이트 · 의견
+  body.appendChild(el('h4', { text: '저장 공간' }));
+  const stP = el('p', { text: '확인 중…' });
+  const capSel = el('select', { id: 'vidCap' }, [[500, '500MB'], [1024, '1GB'], [2048, '2GB (기본)'], [5120, '5GB'], [0, '제한 없음']].map(([v, t]) => el('option', { value: String(v), text: t })));
+  capSel.addEventListener('change', async () => { await cmd({ cmd: 'pref.set', k: 'vidCapMB', v: Number(capSel.value) }); toast('영상 전체 한도를 바꿨어요'); });
+  const clrBtn = el('button', { class: 'ghost', id: 'btnClearVideos', text: '🗑 보관 영상 모두 지우기', onclick: async () => {
+    const ok = await choose('보관 영상 모두 지우기', ['자료실에 받아 둔 영상 파일만 지워요. 글·태그·메모·작은 사진은 그대로예요.', '지운 영상은 원래 주소가 살아 있으면 다시 받을 수 있지만, 주소가 만료된 영상은 되살릴 수 없어요.'], [{ text: '영상 지우기', value: true }, { text: '취소', ghost: true, value: false }]);
+    if (!ok) { openSettings(); return; }
+    const r = await cmd({ cmd: 'videos.clear' });
+    toast(r.ok ? '보관 영상을 지웠어요' : '실패', !r.ok);
+    openSettings();
+  } });
+  body.appendChild(stP);
+  body.appendChild(el('div', { class: 'row' }, [el('label', { class: 'hint' }, ['영상 전체 한도 ', capSel]), clrBtn]));
+  (async () => {
+    let used = '';
+    try { const e = await navigator.storage.estimate(); used = `전체 사용 약 ${(e.usage / 1048576).toFixed(1)}MB`; } catch (er) { used = '전체 사용량 확인 안 됨'; }
+    const v = await cmd({ cmd: 'videos.total' });
+    if (v && v.ok) { capSel.value = String(v.capMB); stP.textContent = `${used} · 그중 보관 영상 ${(v.bytes / 1048576).toFixed(1)}MB. 영상이 한도를 넘으면 새 영상은 받지 않아요${v.capHit ? ' (한도에 닿아 멈춘 적 있어요)' : ''}. 크롬에서 확장을 삭제하면 이 자료가 모두 지워져요.`; }
+    else stP.textContent = used;
+  })();
+  body.appendChild(el('h4', { text: '내 자료와 개인정보' }));
+  body.appendChild(el('p', { text: '모은 글·태그·메모·사진·영상은 이 PC의 크롬 안에만 있어요. 다른 서버로 보내지 않아요. 업데이트 확인을 위해 하루 한 번 깃허브(api.github.com)에 최신 버전만 물어봐요(내 자료는 보내지 않음).' }));
+  body.appendChild(el('div', { class: 'row' }, [el('button', { class: 'ghost', text: '처음 안내 다시 보기', onclick: async () => { await choose('ThreadKeep 안내', CONSENT_TEXT, [{ text: '확인', value: true }]); openSettings(); } })]));
+  body.appendChild(el('h4', { text: '업데이트' }));
+  const upP = el('p', { text: `지금 버전 v${VERSION}` });
+  const upBox = el('input', { type: 'checkbox', id: 'updOn' });
+  upBox.addEventListener('change', async () => { await cmd({ cmd: 'pref.set', k: 'updOn', v: upBox.checked }); toast(upBox.checked ? '새 버전 알림을 켰어요' : '새 버전 알림을 껐어요'); });
+  body.appendChild(upP);
+  body.appendChild(el('div', { class: 'row' }, [el('label', { class: 'hint' }, [upBox, ' 새 버전이 나오면 알려 주기 (하루 한 번 확인)']), el('button', { class: 'ghost', id: 'btnUpdNow', text: '지금 확인', onclick: async () => { upP.textContent = '확인 중…'; const r = await checkUpdate(true, true); upP.textContent = r; } })]));
+  cmd({ cmd: 'pref.get' }).then((p) => { if (!p.ok) return; upBox.checked = p.updOn !== false; upP.textContent = `지금 버전 v${VERSION}${p.updCheckAt ? ` · 마지막 확인 ${fmtDateTime(p.updCheckAt)}` : ''}${p.updLatest && cmpVer(p.updLatest.v, VERSION) === 1 ? ` · 새 버전 v${p.updLatest.v} 있음` : ''}`; });
+  body.appendChild(el('h4', { text: '의견 · 오류 제보' }));
+  body.appendChild(el('div', { class: 'row' }, [
+    el('a', { class: 'btnlink', href: FEEDBACK_URL, target: '_blank', rel: 'noopener noreferrer', text: '💬 의견 보내기' }),
+    el('button', { class: 'ghost', id: 'btnErrInfo', text: '🧾 오류 정보 복사', onclick: copyErrorInfo }),
+    el('span', { class: 'hint', text: '오류 정보에는 버전·작업 기록만 들어가요 (글 내용·계정 이름 제외)' })
+  ]));
   body.appendChild(el('h4', { text: '사용 안내' }));
   body.appendChild(el('div', { class: 'row' }, [el('button', { class: 'ghost', id: 'btnTourAgain', text: '🧭 가이드 다시 보기', onclick: () => { closeModal(); Tour.start(0); } }), el('span', { class: 'hint', text: '버튼 하나씩 밝게 비추며 순서대로 알려 줘요' })]));
   body.appendChild(el('h4', { text: '백업 · 복원' }));
@@ -848,7 +945,7 @@ const TOUR_STEPS = [
   { sel: '#q', title: '한 번에 찾기', text: '본문·작성자·태그·메모·주제를 한 번에 검색해요. 띄어 쓴 단어는 모두 들어간 글만 보여요.' },
   { sel: '#selModeLbl', title: '여러 글에 한 번에 태그', text: '검색이나 주제로 좁힌 뒤 "이 N편 모두 선택"을 누르거나, 카드 왼쪽 위 동그라미로 골라요(Shift를 누르면 사이 글도 함께). 위에 생기는 줄에서 태그를 한 번에 달아요.' },
   { sel: '#boxes', title: '보관함·태그·주제', text: '저장됨과 좋아요를 나눠 보고, 아래 태그나 스레드 주제를 눌러 좁힐 수 있어요.' },
-  { sel: '#btnSettings', title: '백업과 설정', text: '💾 백업·복원, 영상 보관, 그리고 이 가이드 다시 보기가 여기 있어요.' }
+  { sel: '#btnSettings', title: '백업과 설정', text: '💾 백업·복원, 저장 공간(영상 지우기), 새 버전 알림, 💬 의견 보내기, 그리고 이 가이드 다시 보기가 여기 있어요.' }
 ];
 const Tour = (() => {
   let st = null; let box = null; let onClick = null;
@@ -938,6 +1035,7 @@ const Tour = (() => {
       }
       if (st.paused && !S.jobs.some((j) => j.status === 'running')) setTimeout(show, 600); },
     onJobDone() { if (st && st.paused && !st.done) setTimeout(show, 900); },
+    resume() { if (st && st.paused && !st.done && !S.jobs.some((j) => j.status === 'running')) { st.step = Math.max(0, st.step - 1); st.paused = false; save(); setTimeout(show, 300); } },   // v2.8: 동의 창에서 취소하면 그 단계로
     key(e) { if (box && e.key === 'Escape') finish(true); },
     active() { return !!box; }
   };
@@ -953,4 +1051,83 @@ document.addEventListener('keydown', (e) => Tour.key(e));
   await loadAll();
   started = true;
   Tour.maybeStart();
+  const fl = $('#lnkFeedback'); if (fl) fl.href = FEEDBACK_URL;
+  setTimeout(() => checkUpdate(false, false), 1500);   // v2.8
 })();
+
+// ---------- v2.8 업데이트 알림 · 오류 정보 ----------
+async function checkUpdate(force, report) {
+  const p = await cmd({ cmd: 'pref.get' });
+  if (!p.ok) return '확인하지 못했어요';
+  if (!force && p.updOn === false) return '알림이 꺼져 있어요';
+  let latest = p.updLatest || null;
+  let msg = '';
+  if (force || !p.updCheckAt || Date.now() - p.updCheckAt > 24 * 3600 * 1000) {
+    await cmd({ cmd: 'pref.set', k: 'updCheckAt', v: Date.now() });
+    try {
+      const r = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store', credentials: 'omit' });
+      if (r.ok) {
+        const arr = await r.json();
+        const j = (Array.isArray(arr) ? arr : []).find((x) => x && !x.draft && !x.prerelease) || {};
+        if (!j.tag_name) msg = '아직 올라온 릴리스가 없어요';
+        const v = String(j.tag_name || '').replace(/^v/, '');
+        if (cmpVer(v, '0.0.0') !== null) {
+          latest = { v, url: safeReleaseUrl(j.html_url), notes: String(j.body || '').replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 4).join('\n').slice(0, 400), at: Date.now() };
+          await cmd({ cmd: 'pref.set', k: 'updLatest', v: latest });
+        }
+      } else msg = `확인하지 못했어요 (${r.status})`;
+    } catch (e) { msg = '확인하지 못했어요 (인터넷 연결 확인)'; }
+  }
+  const newer = latest && cmpVer(latest.v, VERSION) === 1;
+  renderUpdBanner(newer ? latest : null);
+  if (newer && p.updSeen !== latest.v && !Tour.active() && $('#modal').hidden) {
+    await cmd({ cmd: 'pref.set', k: 'updSeen', v: latest.v });
+    showUpdateModal(latest);
+  }
+  if (newer) return `새 버전 v${latest.v}이 있어요 (지금 v${VERSION})`;
+  return msg || `최신 버전이에요 (v${VERSION})`;
+}
+const UPDATE_STEPS = '받는 법: zip을 받아 지금 쓰는 ThreadKeep 폴더에 덮어쓰기 → chrome://extensions 에서 ThreadKeep ↻(새로고침). ⚠️ 확장을 삭제하면 모은 자료가 지워지니 삭제하지 마세요.';
+function renderUpdBanner(latest) {
+  const b = $('#upd');
+  if (!b) return;
+  b.textContent = '';
+  b.hidden = !latest;
+  if (!latest) return;
+  b.appendChild(el('span', { text: `🔔 새 버전 v${latest.v}이 나왔어요 (지금 v${VERSION})` }));
+  b.appendChild(el('a', { class: 'btnlink', href: safeReleaseUrl(latest.url), target: '_blank', rel: 'noopener noreferrer', text: '받으러 가기' }));
+  b.appendChild(el('button', { class: 'ghost', text: '받는 법', onclick: () => showUpdateModal(latest) }));
+}
+function showUpdateModal(latest) {
+  const body = $('#modalBody');
+  body.textContent = '';
+  body.appendChild(el('h2', { text: `🔔 새 버전 v${latest.v}이 나왔어요` }));
+  if (latest.notes) body.appendChild(el('pre', { class: 'upd-notes', text: latest.notes }));
+  body.appendChild(el('p', { text: UPDATE_STEPS }));
+  body.appendChild(el('div', { class: 'row' }, [
+    el('a', { class: 'btnlink', href: safeReleaseUrl(latest.url), target: '_blank', rel: 'noopener noreferrer', text: '받으러 가기' }),
+    el('button', { class: 'ghost', text: '💾 먼저 백업 받기', onclick: async () => { const r = await cmd({ cmd: 'export' }); if (!r.ok) { toast('실패', true); return; } download(`스레드자료실_백업_${stamp()}.json`, JSON.stringify(r.data)); toast(`백업을 받았어요 (글 ${r.data.posts.length}편)`); } }),
+    el('button', { class: 'ghost', text: '나중에', onclick: closeModal })
+  ]));
+  $('#modal').hidden = false;
+}
+async function copyErrorInfo() {
+  const ua = navigator.userAgent;
+  const chromeV = (/Chrome\/([\d.]+)/.exec(ua) || [])[1] || '?';
+  const os = /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '기타';
+  let used = '?';
+  try { const e = await navigator.storage.estimate(); used = (e.usage / 1048576).toFixed(1) + 'MB'; } catch (er) { /* 무시 */ }
+  const v = await cmd({ cmd: 'videos.total' });
+  const lines = [
+    'ThreadKeep 오류 정보 (글 내용·계정 이름은 넣지 않았어요)',
+    `확장 버전: v${VERSION}`,
+    `크롬: ${chromeV} (${os})`,
+    `계정 수: ${S.accounts.filter((a) => a.id !== LEGACY).length} · 지금 계정 글 수: ${S.items.size}`,
+    `저장 공간: 전체 ${used} · 영상 ${v && v.ok ? (v.bytes / 1048576).toFixed(1) + 'MB' : '?'}`,
+    '최근 작업:'
+  ].concat(S.jobs.slice(0, 5).map((j) => `- ${fmtDateTime(j.startedAt)} ${kindLabel(j.kind)} ${j.kind === 'thread' ? '가져오기' : j.mode === 'new' ? '새 글' : '전체 확인'} · ${j.status} · ${j.kind === 'thread' ? `${j.done || 0}/${j.total || 0}` : `${j.total || 0}편`}${j.msg ? ' · ' + String(j.msg).slice(0, 120) : ''}`));
+  const text = lines.join('\n');
+  try { await navigator.clipboard.writeText(text); toast('오류 정보를 복사했어요. 의견 보내기 폼의 내용 칸에 붙여 넣어 주세요.'); }
+  catch (e) { showSummary('오류 정보 (직접 복사해 주세요)', lines); }
+  return text;
+}

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <!--
  파일: library.html
- PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.6_개발\library.html
-          (배포본: ...\크롬확장_스레드\v2.6\library.html)
- 버전: v2.6 · 작성: 2026-12-02 18:00, 수정 22:00 (KST, v2.1 타래 버튼 · v2.2 주제 목록) · Claude로 제작
+ PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.8\library.html
+          (대표님 설치본: ...\크롬확장_스레드\v2.7\library.html 에 덮어씀 · 확장 ID 유지)
+ 버전: v2.8 · 작성: 2026-12-02 18:00, 수정 22:00 (KST, v2.1 타래 버튼 · v2.2 주제 목록) · Claude로 제작
+v2.8 (2026-12-04 15:40): 부제 '스레드 레퍼런스 자료실', 새 버전 알림 띠 자리(#upd), 왼쪽 아래 💬 의견 보내기 링크
 v2.6 (2026-12-03 13:20): "이 N편 모두 선택" 버튼, 추천 태그 자리, 여러 개 선택 라벨 id
 v2.5 (2026-12-03 12:40): 바뀐 것 없음 (버전 표기만 맞춤)
 v2.4 (2026-12-03 12:10): 제목 ThreadKeep, 왼쪽 위 K 마크+이름+수집 중 도는 마크 자리
@@ -14,14 +15,14 @@ v2.3 (2026-12-03 08:00): 바뀐 것 없음 (버전 표기만 맞춤)
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>ThreadKeep · 스레드 자료실</title>
+<title>ThreadKeep · 스레드 레퍼런스 자료실</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="library.css">
 </head>
 <body>
 <div id="app">
   <aside id="side">
-    <div class="brand"><svg class="tk-mark" viewBox="0 0 96 96" aria-hidden="true"><rect x="4" y="4" width="88" height="88" rx="22"/><path class="ring" d="M66 66 A25 25 0 1 1 73 48 C74 62 76 70 82 78"/><path class="k" d="M41 31 L41 63 M41 50 C48 46 52 40 56 33 M46 47 C52 50 55 56 57 63"/></svg><span class="bn">ThreadKeep<small>스레드 자료실 · AI_auto_Lab</small></span><span id="brandSpin" class="tk-spin" hidden title="모으는 중"></span></div>
+    <div class="brand"><svg class="tk-mark" viewBox="0 0 96 96" aria-hidden="true"><rect x="4" y="4" width="88" height="88" rx="22"/><path class="ring" d="M66 66 A25 25 0 1 1 73 48 C74 62 76 70 82 78"/><path class="k" d="M41 31 L41 63 M41 50 C48 46 52 40 56 33 M46 47 C52 50 55 56 57 63"/></svg><span class="bn">ThreadKeep<small>스레드 레퍼런스 자료실 · AI_auto_Lab</small></span><span id="brandSpin" class="tk-spin" hidden title="모으는 중"></span></div>
     <label class="acct-label">계정
       <select id="acct"></select>
     </label>
@@ -32,10 +33,12 @@ v2.3 (2026-12-03 08:00): 바뀐 것 없음 (버전 표기만 맞춤)
     <div id="topics"></div>
     <div class="side-foot">
       <button id="btnSettings" class="ghost">⚙ 설정 · 백업</button>
+      <a id="lnkFeedback" class="side-link" target="_blank" rel="noopener noreferrer">💬 의견 보내기</a>
     </div>
   </aside>
 
   <main id="main">
+    <div id="upd" hidden></div>
     <div id="banner" hidden></div>
     <header id="top">
       <div class="row">

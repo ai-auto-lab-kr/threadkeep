@@ -1,8 +1,8 @@
 /*
  * 파일: db.js
- * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.6_개발\db.js
- *          (배포본: ...\크롬확장_스레드\v2.6\db.js)
- * 버전: v2.6 (v2.0 새 파일 + 실타래 + 스레드 같은 카드·사진·주제 + 영상 보관·반응 줄·글꼴 + ThreadKeep 마크·로딩 + 온보딩 가이드 + 여러 글 한꺼번에)
+ * PC 경로: D:\Claude_모든작업\하위도메인_만들기\불편함_해결책_ai_auto_lab\스레드앱_저장_정리\크롬확장_스레드\v2.8\db.js
+ *          (대표님 설치본: ...\크롬확장_스레드\v2.7\db.js 에 덮어씀 · 확장 ID 유지)
+ * 버전: v2.8 (v2.0 새 파일 + 실타래 + 스레드 같은 카드·사진·주제 + 영상 보관·반응 줄·글꼴 + ThreadKeep 마크·로딩 + 온보딩 가이드 + 여러 글 한꺼번에)
  * v2.6 (2026-12-03 13:20): 바뀐 것 없음 (버전 표기만 맞춤)
  * v2.5 (2026-12-03 12:40): 바뀐 것 없음 (버전 표기만 맞춤)
  * v2.4 (2026-12-03 12:10): 바뀐 것 없음 (버전 표기만 맞춤)
@@ -14,6 +14,7 @@
  *   - 요청 ID(reqId)를 같은 트랜잭션 안에서 기록 → 같은 요청이 두 번 와도 한 번만 반영
  *   - 반응 수 갱신은 posts만, 태그·메모는 notes만, 보관함 소속은 members만 바꿈 (서로 영향 없음)
  *   - 트랜잭션 안에서 네트워크를 기다리지 않음
+ * v2.8 (2026-12-04 15:40): 보관 영상 모두 지우기(clearVideos, 글·태그·메모는 그대로) · 전체 영상 용량(videoBytesAll). DB 구조(버전 3)는 그대로
  * v2.3 (2026-12-03 07:40): videos 저장소 추가(DB 버전 3) — 영상 글은 가장 작은 화질 영상 파일을 보관(needVideos/putVideos/getVideo). 백업에는 안 넣음
  * v2.2 (2026-12-02 21:50): thumbs 저장소 추가(DB 버전 2) — 글마다 사진 앞 4장을 가로 360px JPEG로 보관해 주소가 만료돼도 보이게.
  *   글 기록의 thumbsAt/thumbsTried 로 만들었는지 표시. 백업에는 넣지 않음(다시 만들 수 있는 보조 자료)
@@ -213,6 +214,25 @@ export function getVideo(db, { acct, code, i }) {
     const r = await get(S.videos.get(`${key2(acct, code)}|${i}`));
     return r ? r.blob : null;
   });
+}
+
+// v2.8: 보관 영상 지우기 · 전체 용량
+export function clearVideos(db, { t }) {
+  return run(db, ['videos', 'posts'], 'readwrite', async (S, get) => {
+    S.videos.clear();
+    const all = await get(S.posts.getAll());
+    let n = 0;
+    for (const p of all) if (p.vidsAt || p.vidsBytes) { p.vidsAt = 0; p.vidsBytes = 0; p.vidsTried = t; S.posts.put(p); n++; }
+    return { ok: true, posts: n };
+  });
+}
+export function videoBytesAll(db) {
+  return run(db, ['videos'], 'readonly', (S) => new Promise((res) => {
+    let sum = 0;
+    const rq = S.videos.openCursor();
+    rq.onsuccess = () => { const c = rq.result; if (!c) { res(sum); return; } sum += Number(c.value.size || 0); c.continue(); };
+    rq.onerror = () => res(sum);
+  }));
 }
 
 // ---------- 타래 ----------
