@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "ThreadKeep (스레드 자료실)",
+  "version": "2.7.0",
+  "description": "스레드 저장됨·좋아요 글을 내 자료실에 모아 본문·작성자·태그·메모로 검색하고 정리합니다. (v2.2 · AI_auto_Lab)",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://www.threads.com/*",
+    "https://www.threads.net/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "ThreadKeep 열기 (스레드 자료실)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.threads.com/*",
+        "https://www.threads.net/*"
+      ],
+      "js": [
+        "inject.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.threads.com/*",
+        "https://www.threads.net/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https://*.cdninstagram.com https://*.fbcdn.net data: blob:; media-src 'self' https://*.cdninstagram.com https://*.fbcdn.net blob:"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAltZAVEjE/1MKhF8MqSmHrzUibpiodr4nGvSbBihYUI70DB/bgDC4WOplYQW4AOXbb/2BwICIZowzrLUUowKVSfpIvDLFhS7iYusONjA6yfKsuUPDVkDToEoSFpW+b506HV8fGE8M2ArEswrJuANLxQLoMbjMKKwj1vPOvwEs+XykH/lHiIwwAf88IQqnarpek+qdxRtLqr+UBXXJpUMDybewjFcSSwsXPZPYeBGUnUwvi4W22NhmLUyd78pKFfvONz7L/GFobqowt0OGc+EADnt+zIHu8XDbrXOpOmB7GWLxWq9VVYGVWuU02EIk0xz8VnXOVMREadNr5DZav6mlMwIDAQAB"
+}

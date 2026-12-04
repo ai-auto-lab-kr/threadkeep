@@ -1,0 +1,25 @@
+# 파일 경로(PC): D:\Claude_모든작업\하위도메인_만들기\AI_auto_lab\깃허브\threadkeep_v2.7\.gitignore
+# 버전: v1.0 / 작성일시: 2026-12-04 14:05 (KST) / Claude(claude-opus-5-5)와 함께 작성
+# 대화 URL: https://claude.ai/code/session_01VoK9EDnpR8dzMXaHbZaf5E
+# 변경 내용: v1.0 - 개인키·비밀값·시험 자료가 올라가지 않게 막음
+
+# 확장 개인키 (절대 올리지 않음)
+*.pem
+*.key
+*.crx
+# 비밀값·설정
+.env
+.env.*
+설정*.json
+*secret*
+# 시험·개발 자료
+시험파일/
+node_modules/
+*.tgz
+*.log
+# 배포 zip 은 릴리스에만 첨부
+*.zip
+# 운영체제 찌꺼기
+Thumbs.db
+desktop.ini
+.DS_Store
